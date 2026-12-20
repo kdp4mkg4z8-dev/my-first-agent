@@ -21,3 +21,4 @@ class TripRequest:
     must_visit: list[str] = field(default_factory=list)
     avoid: list[str] = field(default_factory=list)
     transport: str = "地铁+步行"
+    start_date: str = ""

@@ -1,14 +1,18 @@
+from datetime import date
+
 from models import TripRequest
 from planner import generate_itinerary, render_markdown
+from tools import get_weather
+
 
 def ask_list(prompt: str) -> list[str]:
     text = input(prompt).strip()
     if not text:
         return []
-    # 中英文逗号、顿号都能分隔
     for sep in ["，", "、"]:
         text = text.replace(sep, ",")
     return [item.strip() for item in text.split(",") if item.strip()]
+
 
 def main():
     print("=== 旅行规划 Agent ===")
@@ -23,6 +27,14 @@ def main():
         print("天数要填数字，比如 3")
         return
 
+    start_date = input("出发日期 YYYY-MM-DD（默认：今天）：").strip()
+    if start_date:
+        try:
+            date.fromisoformat(start_date)
+        except ValueError:
+            print("日期格式不对，要像这样：2026-12-25")
+            return
+
     preferences = ask_list("偏好，用逗号分隔（默认：摄影,少走回头路）：") or ["摄影", "少走回头路"]
     must_visit = ask_list("必须去的地点，用逗号分隔（没有就回车）：")
     avoid = ask_list("绝对不去的地点，用逗号分隔（没有就回车）：")
@@ -35,18 +47,26 @@ def main():
         must_visit=must_visit,
         avoid=avoid,
         transport=transport,
+        start_date=start_date,
     )
+
+    weather = get_weather(destination, days, start_date)
+    if weather:
+        print("\n天气：")
+        for line in weather:
+            print(f"  {line}")
 
     print(f"\n正在规划 {destination} {days} 天行程，请稍等...\n")
 
-    plans = generate_itinerary(request)
-    markdown = render_markdown(request, plans)
+    plans = generate_itinerary(request, weather)
+    markdown = render_markdown(request, plans, weather)
 
     with open("itinerary.md", "w", encoding="utf-8") as f:
         f.write(markdown)
 
     print(markdown)
     print("已生成 itinerary.md")
+
 
 if __name__ == "__main__":
     main()
